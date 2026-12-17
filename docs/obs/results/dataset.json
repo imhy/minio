@@ -1,0 +1,31 @@
+{
+  "rows": 50000000,
+  "first_order": 1,
+  "last_order": 50011905,
+  "total_quantity": "1275092926.00",
+  "comments": 50000000,
+  "schema": {
+    "l_orderkey": "BIGINT",
+    "l_partkey": "BIGINT",
+    "l_suppkey": "BIGINT",
+    "l_linenumber": "INTEGER",
+    "l_quantity": "DECIMAL(15,2)",
+    "l_extendedprice": "DECIMAL(15,2)",
+    "l_discount": "DECIMAL(15,2)",
+    "l_tax": "DECIMAL(15,2)",
+    "l_returnflag": "VARCHAR",
+    "l_linestatus": "VARCHAR",
+    "l_shipdate": "DATE",
+    "l_commitdate": "DATE",
+    "l_receiptdate": "DATE",
+    "l_shipinstruct": "VARCHAR",
+    "l_shipmode": "VARCHAR",
+    "l_comment": "VARCHAR"
+  },
+  "row_groups": 100,
+  "compression": [
+    "SNAPPY"
+  ],
+  "bytes": 1876064154,
+  "sha256": "24abf1f0e48230c4a8fcc2851e074a82e3708a76571ab3057a4ead5ebbf28993"
+}

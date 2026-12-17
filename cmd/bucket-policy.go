@@ -110,7 +110,8 @@ func getConditionValues(r *http.Request, lc string, cred auth.Credentials) map[s
 	authType := getRequestAuthType(r)
 	var signatureVersion string
 	switch authType {
-	case authTypeSignedV2, authTypePresignedV2:
+	case authTypeSignedV2, authTypePresignedV2, authTypeSignedOBS:
+		// Apply the same signature policy restrictions to both HMAC-SHA1 protocols.
 		signatureVersion = signV2Algorithm
 	case authTypeSigned, authTypePresigned, authTypeStreamingSigned, authTypePostPolicy:
 		signatureVersion = signV4Algorithm
@@ -120,7 +121,7 @@ func getConditionValues(r *http.Request, lc string, cred auth.Credentials) map[s
 	switch authType {
 	case authTypePresignedV2, authTypePresigned:
 		authtype = "REST-QUERY-STRING"
-	case authTypeSignedV2, authTypeSigned, authTypeStreamingSigned:
+	case authTypeSignedV2, authTypeSigned, authTypeSignedOBS, authTypeStreamingSigned:
 		authtype = "REST-HEADER"
 	case authTypePostPolicy:
 		authtype = "POST"

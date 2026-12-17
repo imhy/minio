@@ -1,0 +1,2 @@
+mc downloaded lineitem/obsutil/lineitem.parquet byte comparison and SHA-256 OK 24abf1f0e48230c4a8fcc2851e074a82e3708a76571ab3057a4ead5ebbf28993
+obsutil downloaded lineitem/mc/lineitem.parquet byte comparison and SHA-256 OK 24abf1f0e48230c4a8fcc2851e074a82e3708a76571ab3057a4ead5ebbf28993

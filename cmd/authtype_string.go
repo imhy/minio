@@ -20,11 +20,12 @@ func _() {
 	_ = x[authTypeSTS-9]
 	_ = x[authTypeStreamingSignedTrailer-10]
 	_ = x[authTypeStreamingUnsignedTrailer-11]
+	_ = x[authTypeSignedOBS-12]
 }
 
-const _authType_name = "UnknownAnonymousPresignedPresignedV2PostPolicyStreamingSignedSignedSignedV2JWTSTSStreamingSignedTrailerStreamingUnsignedTrailer"
+const _authType_name = "UnknownAnonymousPresignedPresignedV2PostPolicyStreamingSignedSignedSignedV2JWTSTSStreamingSignedTrailerStreamingUnsignedTrailerSignedOBS"
 
-var _authType_index = [...]uint8{0, 7, 16, 25, 36, 46, 61, 67, 75, 78, 81, 103, 127}
+var _authType_index = [...]uint8{0, 7, 16, 25, 36, 46, 61, 67, 75, 78, 81, 103, 127, 136}
 
 func (i authType) String() string {
 	if i < 0 || i >= authType(len(_authType_index)-1) {

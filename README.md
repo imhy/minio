@@ -9,6 +9,8 @@
 
 # MinIO Quickstart Guide
 
+**Huawei OBS support** · [Start MinIO and try both clients](docs/obs/README.md) · [Benchmark results](docs/obs/README.md#saved-results) · [Optimized OBS download](docs/obs/README.md#try-the-faster-obs-download) · [Reproduce the benchmark](docs/obs/REPRODUCE.md)
+
 [![Slack](https://slack.min.io/slack?type=svg)](https://slack.min.io) [![Docker Pulls](https://img.shields.io/docker/pulls/minio/minio.svg?maxAge=604800)](https://hub.docker.com/r/minio/minio/) [![license](https://img.shields.io/badge/license-AGPL%20V3-blue)](https://github.com/minio/minio/blob/master/LICENSE)
 
 [![MinIO](https://raw.githubusercontent.com/minio/minio/master/.github/logo.svg?sanitize=true)](https://min.io)
@@ -92,6 +94,37 @@ For application developers, see <https://docs.min.io/enterprise/aistor-object-st
 > [!NOTE]
 > Production environments using compiled-from-source MinIO binaries do so at their own risk.
 > The AGPLv3 license provides no warranties nor liabilities for any such usage.
+
+## Huawei OBS and S3 on the obs-mock branch
+
+The [local setup](docs/obs/README.md) serves OBS and S3 from one MinIO instance. On Linux x86-64, run these commands from the root of your `obs-mock` checkout after installing the [prerequisites](docs/obs/README.md#1-build-the-tools).
+
+```bash
+cd benchmark/obs
+./setup.sh
+./start.sh
+./bin/obsutil version
+./bin/obsutil ls obs://lineitem/ -config="$PWD/.state/obsutilconfig"
+./bin/mc -C .state/mc ls bench/lineitem/
+```
+
+### OBS benchmark service
+
+[`./start.sh`](benchmark/obs/start.sh) uses `systemd-run --user` to create `minio-obs-benchmark.service` on demand. It runs [`serve.sh`](benchmark/obs/serve.sh) in the background and serves OBS and S3 on loopback at `http://localhost:19000` by default. Run `./reproduce.sh all` separately to [start the benchmark](docs/obs/README.md#5-reproduce-the-benchmark).
+
+Use `BENCH_PORT=19100 ./start.sh` to select a different port on first start. The scripts keep credentials and client settings in `benchmark/obs/.state/` and objects in `benchmark/obs/minio-data/`. The service is temporary and does not start at boot. See [service creation and configuration](docs/obs/README.md#service-creation-and-configuration) and [how to inspect, stop or restart it](docs/obs/README.md#6-stop-or-restart-minio).
+
+### OBS and S3 download performance
+
+In [four runs per mode](docs/obs/results/download-rerun.csv) on local HTTP loopback, all three commands downloaded the same 1.75 GiB Parquet object.
+
+| Download mode | Median MiB/s | Median time |
+|---|---:|---:|
+| obsutil, standard | 846.7 | 2.113 s |
+| **obsutil, filtered batch** | **1,630.7** | **1.097 s** |
+| mc, S3 V4 | 1,208.6 | 1.480 s |
+
+The [filtered batch command](docs/obs/README.md#try-the-faster-obs-download) avoided a one-second wait in obsutil 5.8.9. It requires permission to list the prefix. These times cover CLI launch through exit. See [results including disk flush](docs/obs/README.md#saved-results), [Python examples](examples/obs/) and [OBS signing and permissions](docs/obs/COMPATIBILITY.md).
 
 ## Build Docker Image
 

@@ -118,6 +118,7 @@ const (
 	authTypeSTS
 	authTypeStreamingSignedTrailer
 	authTypeStreamingUnsignedTrailer
+	authTypeSignedOBS
 )
 
 // Get request authentication type.
@@ -129,6 +130,13 @@ func getRequestAuthType(r *http.Request) (at authType) {
 			authNLogIf(r.Context(), err)
 			return authTypeUnknown
 		}
+	}
+	if strings.HasPrefix(r.Header.Get(xhttp.Authorization), obsAuthPrefix) {
+		// Only obsHandler can supply an authenticated OBS identity.
+		if _, ok := r.Context().Value(obsAuthKey{}).(*obsIdentity); ok {
+			return authTypeSignedOBS
+		}
+		return authTypeUnknown
 	}
 	if isRequestSignatureV2(r) {
 		return authTypeSignedV2
@@ -365,6 +373,8 @@ func authenticateRequest(ctx context.Context, r *http.Request, action policy.Act
 	switch getRequestAuthType(r) {
 	case authTypeUnknown, authTypeStreamingSigned, authTypeStreamingSignedTrailer, authTypeStreamingUnsignedTrailer:
 		return ErrSignatureVersionNotSupported
+	case authTypeSignedOBS:
+		cred, owner, s3Err = getOBSCredentials(r)
 	case authTypePresignedV2, authTypeSignedV2:
 		if s3Err = isReqAuthenticatedV2(r); s3Err != ErrNone {
 			return s3Err
@@ -600,6 +610,7 @@ var supportedS3AuthTypes = map[authType]struct{}{
 	authTypePresignedV2:              {},
 	authTypeSigned:                   {},
 	authTypeSignedV2:                 {},
+	authTypeSignedOBS:                {},
 	authTypePostPolicy:               {},
 	authTypeStreamingSigned:          {},
 	authTypeStreamingSignedTrailer:   {},
@@ -620,7 +631,7 @@ func setAuthMiddleware(h http.Handler) http.Handler {
 
 		aType := getRequestAuthType(r)
 		switch aType {
-		case authTypeSigned, authTypeSignedV2, authTypeStreamingSigned, authTypeStreamingSignedTrailer:
+		case authTypeSigned, authTypeSignedV2, authTypeSignedOBS, authTypeStreamingSigned, authTypeStreamingSignedTrailer:
 			// Verify if date headers are set, if not reject the request
 			amzDate, errCode := parseAmzDateHeader(r)
 			if errCode != ErrNone {
@@ -726,6 +737,8 @@ func isPutActionAllowed(ctx context.Context, atype authType, bucketName, objectN
 	switch atype {
 	case authTypeUnknown:
 		return ErrSignatureVersionNotSupported
+	case authTypeSignedOBS:
+		cred, owner, s3Err = getOBSCredentials(r)
 	case authTypeSignedV2, authTypePresignedV2:
 		cred, owner, s3Err = getReqAccessKeyV2(r)
 	case authTypeStreamingSigned, authTypePresigned, authTypeSigned, authTypeStreamingSignedTrailer:

@@ -1,0 +1,2 @@
+# Keep original CSV bytes for the reference checksums.
+docs/obs/results/*.csv -text whitespace=cr-at-eol

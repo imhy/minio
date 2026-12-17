@@ -1,0 +1,140 @@
+{
+  "reference_date": "2026-12-17",
+  "working_directory": "benchmark/obs",
+  "host": {
+    "os": "Ubuntu 22.04.5 LTS",
+    "kernel": "5.15.0-199-generic",
+    "architecture": "linux/amd64",
+    "cpu": "Intel Xeon E3-1270 v3 @ 3.50GHz",
+    "logical_cpus": 8,
+    "ram_kib": 32818552,
+    "filesystem": "ext4",
+    "network": "HTTP loopback, clients and server on the same host",
+    "drop_caches": false
+  },
+  "server": {
+    "repository": "https://github.com/imhy/minio.git",
+    "base_commit": "7aac2a2c5b7c882e68c1ce017d8256be2feea27f",
+    "build": "CGO_ENABLED=0 go build -tags kqueue -o minio .",
+    "address": "127.0.0.1:19000",
+    "volume": "minio-data",
+    "environment": {
+      "MINIO_OBS_COMPAT": "on",
+      "MINIO_DOMAIN": "localhost",
+      "MINIO_BROWSER": "off",
+      "MINIO_UPDATE": "off"
+    },
+    "credentials": "Generated per installation in .state/credentials.env, excluded from Git",
+    "upstream": "https://github.com/minio/minio.git",
+    "source_commit": "3cd686b9deb9b727664c5df07dd990444d65bd70"
+  },
+  "tools": {
+    "go": "1.24.13",
+    "rustc": "1.98.1",
+    "python": "3.10.12",
+    "python_lock": "requirements.txt",
+    "obsutil": "5.8.9",
+    "obssdk": "3.24.12",
+    "mc_release": "RELEASE.2025-08-13T08-35-41Z",
+    "mc_module": "github.com/minio/mc@v0.0.0-20250813083541-7394ce0dd2a8"
+  },
+  "dataset": {
+    "file": "data/lineitem.parquet",
+    "reference": "../../docs/obs/results/dataset.json",
+    "tpchgen": "4.0.0",
+    "tpchgen_arrow": "4.0.0",
+    "parquet": "60.2.0",
+    "scale_factor": 10,
+    "partitions": 1,
+    "partition": 1,
+    "first_rows": 50000000,
+    "batch_rows": 100000,
+    "row_group_rows": 500000,
+    "compression": "SNAPPY"
+  },
+  "obsutil": {
+    "configured": {
+      "endpoint": "http://localhost:19000",
+      "signature": "obs",
+      "showProgressBar": false,
+      "defaultTempFileDir": ".state/tmp",
+      "defaultOutputDirectory": ".state/logs",
+      "sdkLogPath": ".state/logs/obssdk.log",
+      "utilLogPath": ".state/logs/obsutil.log"
+    },
+    "defaults": {
+      "defaultParallels": 5,
+      "defaultJobs": 5,
+      "defaultPartSize": "auto",
+      "defaultBigfileThreshold": 52428800,
+      "readBufferIoSize": 8192,
+      "writeBufferIoSize": 65536,
+      "fsyncForDownload": false
+    },
+    "observed_multipart_bytes": 9437184,
+    "observed_upload_parts": 199,
+    "upload_uri": "obs://lineitem/obsutil/lineitem.parquet"
+  },
+  "mc": {
+    "alias": "bench",
+    "url": "http://localhost:19000",
+    "api": "s3v4",
+    "path": "off",
+    "command": "mc -C .state/mc --quiet cp",
+    "multipart_overrides": false,
+    "observed_upload_parts": 112,
+    "upload_uri": "s3://lineitem/mc/lineitem.parquet"
+  },
+  "baseline": {
+    "warmup_rounds": 1,
+    "measured_rounds": 6,
+    "serial": true,
+    "alternate_client_order": true,
+    "upload_each_client_once_per_round": true,
+    "each_client_reads_both_objects": true,
+    "clock": "perf_counter from CLI launch to successful exit",
+    "flush": "fdatasync timed separately after each download",
+    "checks": [
+      "S3 HEAD object length",
+      "cmp every download",
+      "ETag consistency per object and round"
+    ],
+    "throughput": "MiB per second, median of individual rates",
+    "raw": "../../docs/obs/results/transfers.csv"
+  },
+  "diagnostics": {
+    "object": "obs://lineitem/obsutil/lineitem.parquet",
+    "instrumentation": "mc admin trace --call s3",
+    "rounds": 4,
+    "reverse_order_every_round": true,
+    "cases": [
+      "obs",
+      "batch",
+      "v2",
+      "direct",
+      "mc"
+    ],
+    "raw": "../../docs/obs/results/download-analysis.csv",
+    "exploratory_cases": [
+      "progress",
+      "obs",
+      "v2",
+      "mc",
+      "parallel8",
+      "part64",
+      "buffer1",
+      "direct",
+      "batch",
+      "record"
+    ],
+    "exploratory_raw": "../../docs/obs/results/download-options.csv",
+    "overrides": "diagnose_download.py CASES"
+  },
+  "reference_binary_sha256": {
+    "minio": "72bf3eb6892cfcafc3300f429e9097a30d4aa3c05dcb30c05e702de48cba9cd0",
+    "mc": "a3538f66702126bfbc4c327b3ca4394c44ba204ca3853c7b21b8f9604d37b7c7",
+    "obsutil": "d368171078037f40928874e3624ae6380e6a64a3140c974025fb368f10e60c31",
+    "generate-lineitem": "55216013c2c9e4aa2bad48ef3254d854eff0034149bac808bb5aa587dafc68ef",
+    "obsutil_linux_amd64.tar.gz": "1f9111dde3fd9e894978b3281159d385f13bfd24beaad34a9bfb959f10013905"
+  }
+}

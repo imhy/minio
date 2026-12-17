@@ -20,8 +20,10 @@ package cmd
 import (
 	"net/http"
 
+	"github.com/minio/minio/internal/config"
 	"github.com/minio/minio/internal/grid"
 	"github.com/minio/mux"
+	"github.com/minio/pkg/v3/env"
 )
 
 // Composed function registering routers for only distributed Erasure setup.
@@ -111,5 +113,14 @@ func configureServerHandler(endpointServerPools EndpointServerPools) (http.Handl
 
 	router.Use(globalMiddlewares...)
 
+	// CopyObject and UploadPartCopy are selected by header during route
+	// matching. Verify and translate OBS requests before the mux sees them.
+	obsEnabled, err := config.ParseBool(env.Get("MINIO_OBS_COMPAT", config.EnableOff))
+	if err != nil {
+		return nil, err
+	}
+	if obsEnabled {
+		return obsHandler(router), nil
+	}
 	return router, nil
 }

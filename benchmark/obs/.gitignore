@@ -1,0 +1,9 @@
+.state/
+.venv/
+bin/
+data/
+generator/target/
+minio-data/
+tools/
+__pycache__/
+results/
