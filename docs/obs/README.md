@@ -2,6 +2,8 @@
 
 The `obs-mock` branch serves both APIs from one local MinIO instance. An object written as `obs://lineitem/my_data` is immediately available as `s3://lineitem/my_data`. The MinIO Client calls it `bench/lineitem/my_data`.
 
+For [Docker Compose and Toxiproxy](TOXIPROXY.md), use `http://localhost:29000`. This setup builds the branch into an Alpine image and lets you inject latency, bandwidth limits and outages. It has its own credentials and data volume. The host benchmark below uses port 19000.
+
 [Start MinIO](#1-build-the-tools) · [Configure AK/SK](#2-choose-test-credentials) · [Service configuration](#service-creation-and-configuration) · [Try both clients](#4-test-both-clients) · [Run the benchmark](#5-reproduce-the-benchmark) · [Optimized download](#try-the-faster-obs-download) · [Stop MinIO](#6-stop-or-restart-minio)
 
 ## Where to find the files
@@ -10,7 +12,8 @@ The `obs-mock` branch serves both APIs from one local MinIO instance. An object 
 |---|---|
 | [benchmark/obs](../../benchmark/obs/) | Setup, startup, Rust data generator and benchmark scripts |
 | [examples/obs](../../examples/obs/) | Python URI helper and OBS/S3 read-write example |
-| [tests/obs](../../tests/obs/) | Python interoperability tests |
+| [examples/obs/toxiproxy](../../examples/obs/toxiproxy/) | Alpine Dockerfile, Compose stack and proxy configuration |
+| [tests/obs](../../tests/obs/) | Interoperability and network fault tests |
 | [internal/obs](../../internal/obs/) | Signing rules, header translation and Go unit tests |
 | [cmd/obs-middleware.go](../../cmd/obs-middleware.go) | MinIO authentication and request handling |
 | [docs/obs/results](results/) | Reference configuration, measurements and checksums |

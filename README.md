@@ -97,6 +97,22 @@ For application developers, see <https://docs.min.io/enterprise/aistor-object-st
 
 ## Huawei OBS and S3 on the obs-mock branch
 
+### Docker Compose with Toxiproxy
+
+To test slow or interrupted transfers, run this from the repository root with Docker Compose v2 or newer.
+
+```bash
+cd examples/obs/toxiproxy
+docker compose up -d --build --wait
+docker compose exec -T toxiproxy /toxiproxy-cli toxic add -n lag -t latency -a latency=250 -d minio
+curl --noproxy '*' -fsS -o /dev/null -w '%{time_total} s\n' http://localhost:29000/minio/health/ready
+docker compose exec -T toxiproxy /toxiproxy-cli toxic remove -n lag minio
+```
+
+The Alpine image builds this checkout. Both APIs share `http://localhost:29000` through the proxy. The example adds 250 ms to responses. See [network fault testing](docs/obs/TOXIPROXY.md) for credentials, upload and download limits, outages and cleanup.
+
+### Local benchmark tools
+
 The [local setup](docs/obs/README.md) serves OBS and S3 from one MinIO instance. On Linux x86-64, run these commands from the root of your `obs-mock` checkout after installing the [prerequisites](docs/obs/README.md#1-build-the-tools).
 
 ```bash

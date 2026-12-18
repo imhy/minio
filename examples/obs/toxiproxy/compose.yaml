@@ -1,0 +1,40 @@
+name: obs-network
+services:
+  minio:
+    build:
+      context: ../../..
+      dockerfile: examples/obs/toxiproxy/Dockerfile
+    image: minio-obs:local
+    environment:
+      MINIO_ROOT_USER: ${OBS_LAB_USER:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${OBS_LAB_PASSWORD:-minioadmin}
+      MINIO_OBS_COMPAT: "on"
+      MINIO_DOMAIN: localhost
+      MINIO_BROWSER: "off"
+      MINIO_UPDATE: "off"
+    volumes:
+      - data:/data
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:9000/minio/health/ready"]
+      interval: 3s
+      timeout: 2s
+      retries: 20
+
+  toxiproxy:
+    image: ghcr.io/shopify/toxiproxy:2.13.0
+    command: ["-host=127.0.0.1", "-config=/proxies.json"]
+    depends_on:
+      minio:
+        condition: service_healthy
+    volumes:
+      - ./proxies.json:/proxies.json:ro
+    ports:
+      - "127.0.0.1:${OBS_PROXY_PORT:-29000}:9000"
+    healthcheck:
+      test: ["CMD", "/toxiproxy-cli", "inspect", "minio"]
+      interval: 3s
+      timeout: 2s
+      retries: 10
+
+volumes:
+  data:
