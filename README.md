@@ -9,7 +9,7 @@
 
 # MinIO Quickstart Guide
 
-**Huawei OBS support** · [Start MinIO and try both clients](docs/obs/README.md) · [Benchmark results](docs/obs/README.md#saved-results) · [Optimized OBS download](docs/obs/README.md#try-the-faster-obs-download) · [Reproduce the benchmark](docs/obs/REPRODUCE.md)
+**Huawei OBS support** · [Docker Compose with Toxiproxy](#docker-compose-with-toxiproxy) · [Start MinIO and try both clients](docs/obs/README.md) · [Benchmark results](docs/obs/README.md#saved-results) · [Optimized OBS download](docs/obs/README.md#try-the-faster-obs-download) · [Reproduce the benchmark](docs/obs/REPRODUCE.md)
 
 [![Slack](https://slack.min.io/slack?type=svg)](https://slack.min.io) [![Docker Pulls](https://img.shields.io/docker/pulls/minio/minio.svg?maxAge=604800)](https://hub.docker.com/r/minio/minio/) [![license](https://img.shields.io/badge/license-AGPL%20V3-blue)](https://github.com/minio/minio/blob/master/LICENSE)
 
@@ -45,7 +45,7 @@ MinIO [AIStor](https://www.min.io/product/aistor) includes enterprise-grade supp
 To use MinIO community edition, you have two options:
 
 1. **Install from source** using `go install github.com/minio/minio@latest` (recommended)
-2. **Build a Docker image** from the provided Dockerfile
+2. **[Build a Docker image](#build-docker-image)** from this checkout
 
 See the sections below for detailed instructions on each method.
 
@@ -99,17 +99,22 @@ For application developers, see <https://docs.min.io/enterprise/aistor-object-st
 
 ### Docker Compose with Toxiproxy
 
-To test slow or interrupted transfers, run this from the repository root with Docker Compose v2 or newer.
+The [Compose example](examples/obs/toxiproxy/compose.yaml) builds `minio-obs:local` from this checkout, enables OBS signing with `MINIO_OBS_COMPAT=on` and routes both APIs through Toxiproxy. From the repository root, run these commands with Docker Compose v2 or newer.
 
 ```bash
 cd examples/obs/toxiproxy
 docker compose up -d --build --wait
+```
+
+Point OBS and S3 clients at `http://localhost:29000`. The default access key and secret key are both `minioadmin`. In the same shell, add 250 ms of delay to responses, time a request and remove the delay.
+
+```bash
 docker compose exec -T toxiproxy /toxiproxy-cli toxic add -n lag -t latency -a latency=250 -d minio
 curl --noproxy '*' -fsS -o /dev/null -w '%{time_total} s\n' http://localhost:29000/minio/health/ready
 docker compose exec -T toxiproxy /toxiproxy-cli toxic remove -n lag minio
 ```
 
-The Alpine image builds this checkout. Both APIs share `http://localhost:29000` through the proxy. The example adds 250 ms to responses. See [network fault testing](docs/obs/TOXIPROXY.md) for credentials, upload and download limits, outages and cleanup.
+After editing the Go source, rerun `docker compose up -d --build --wait`. Use `docker compose down` to stop both containers and keep the data volume. See [how the image is built](#build-docker-image) and [how to test transfers, bandwidth limits and outages](docs/obs/TOXIPROXY.md).
 
 ### Local benchmark tools
 
@@ -144,24 +149,26 @@ The [filtered batch command](docs/obs/README.md#try-the-faster-obs-download) avo
 
 ## Build Docker Image
 
-You can use the `docker build .` command to build a Docker image on your local host machine.
-You must first [build MinIO](#install-from-source) and ensure the `minio` binary exists in the project root.
+The [OBS example Dockerfile](examples/obs/toxiproxy/Dockerfile) builds MinIO in two stages. The [Compose example](#docker-compose-with-toxiproxy) runs this build automatically.
 
-The following command builds the Docker image using the default `Dockerfile` in the root project directory with the repository and image tag `myminio:minio`
+1. `golang:1.24.13-alpine` compiles the local Go source, including OBS support, into `/out/minio`. Docker caches Go modules and build outputs for subsequent builds.
+2. `alpine:3.23` receives the binary and license files. It runs `/usr/local/bin/minio` as the unprivileged user `minio` (UID 10001) with data in `/data`.
 
-```sh
-docker build -t myminio:minio .
-```
-
-Use `docker image ls` to confirm the image exists in your local repository.
-You can run the server using standard Docker invocation:
+To build just the image, run this from the repository root. The final `.` supplies the source tree. Use `-f` to select the example because the [root Dockerfile](Dockerfile) expects prebuilt release artifacts.
 
 ```sh
-docker run -p 9000:9000 -p 9001:9001 myminio:minio server /tmp/minio --console-address :9001
+docker build -f examples/obs/toxiproxy/Dockerfile -t minio-obs:local .
 ```
 
-Complete documentation for building Docker containers, managing custom images, or loading images into orchestration platforms is out of scope for this documentation.
-You can modify the `Dockerfile` and `dockerscripts/docker-entrypoint.sh` as-needed to reflect your specific image requirements.
+To run MinIO directly without Toxiproxy, enable OBS at startup and publish the API on `http://localhost:9000` and the console on `http://localhost:9001`.
+
+```sh
+docker run --rm -p 127.0.0.1:9000:9000 -p 127.0.0.1:9001:9001 \
+  -e MINIO_OBS_COMPAT=on -e MINIO_DOMAIN=localhost -v minio-obs-data:/data \
+  minio-obs:local server --address :9000 --console-address :9001 /data
+```
+
+Press Ctrl+C to stop the server. The `minio-obs-data` volume persists independently of the Compose stack.
 
 See the [MinIO Container](https://docs.min.io/community/minio-object-store/operations/deployments/baremetal-deploy-minio-as-a-container.html#deploy-minio-container) documentation for more guidance on running MinIO within a Container image.
 

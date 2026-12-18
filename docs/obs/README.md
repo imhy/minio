@@ -2,9 +2,19 @@
 
 The `obs-mock` branch serves both APIs from one local MinIO instance. An object written as `obs://lineitem/my_data` is immediately available as `s3://lineitem/my_data`. The MinIO Client calls it `bench/lineitem/my_data`.
 
-For [Docker Compose and Toxiproxy](TOXIPROXY.md), use `http://localhost:29000`. This setup builds the branch into an Alpine image and lets you inject latency, bandwidth limits and outages. It has its own credentials and data volume. The host benchmark below uses port 19000.
+[Docker example](#docker-example) · [Start the host benchmark](#1-build-the-tools) · [Configure AK/SK](#2-choose-test-credentials) · [Service configuration](#service-creation-and-configuration) · [Try both clients](#4-test-both-clients) · [Run the benchmark](#5-reproduce-the-benchmark) · [Optimized download](#try-the-faster-obs-download) · [Stop MinIO](#6-stop-or-restart-minio)
 
-[Start MinIO](#1-build-the-tools) · [Configure AK/SK](#2-choose-test-credentials) · [Service configuration](#service-creation-and-configuration) · [Try both clients](#4-test-both-clients) · [Run the benchmark](#5-reproduce-the-benchmark) · [Optimized download](#try-the-faster-obs-download) · [Stop MinIO](#6-stop-or-restart-minio)
+## Docker example
+
+From the repository root, build this checkout and start MinIO behind Toxiproxy with Docker Compose. Repeat the command after changing Go code.
+
+```bash
+docker compose -f examples/obs/toxiproxy/compose.yaml up -d --build --wait
+```
+
+Use `http://localhost:29000` for both clients. The local AK and SK default to `minioadmin`. See the [Alpine image build](TOXIPROXY.md#how-the-image-is-built) and [network test guide](TOXIPROXY.md#start-the-stack) for custom credentials, transfers, latency, bandwidth limits and outages.
+
+Run `docker compose -f examples/obs/toxiproxy/compose.yaml down` to stop the stack and keep its volume. The host benchmark below uses port 19000, separate credentials and its own data directory.
 
 ## Where to find the files
 

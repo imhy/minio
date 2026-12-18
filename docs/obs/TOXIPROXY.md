@@ -1,6 +1,6 @@
 # Test OBS and S3 network failures with Toxiproxy
 
-Run this example on a local Docker host with Bash, curl and a recent Docker Compose plugin. The [Dockerfile](../../examples/obs/toxiproxy/Dockerfile) compiles the current checkout with Go 1.24 and runs MinIO as an unprivileged user on Alpine. No host Go installation or systemd service is required.
+Run this example on a local Docker host with Bash, curl and a recent Docker Compose plugin. No host Go installation or systemd service is required.
 
 ```text
 obsutil, mc or Python SDKs
@@ -9,6 +9,20 @@ obsutil, mc or Python SDKs
           |
   Toxiproxy :9000  ---->  MinIO :9000  ---->  volume mounted at /data
 ```
+
+## How the image is built
+
+Compose uses the repository root as the build context and tags the image `minio-obs:local`. [`Dockerfile.dockerignore`](../../examples/obs/toxiproxy/Dockerfile.dockerignore) limits the build inputs to Go source, module files and licenses. Benchmark data and credentials stay outside the build.
+
+The [Dockerfile](../../examples/obs/toxiproxy/Dockerfile) compiles `main.go`, `cmd/` and `internal/` in `golang:1.24.13-alpine`. BuildKit caches the Go modules and compiler outputs between builds.
+
+```dockerfile
+RUN --mount=type=cache,target=/go/pkg/mod \
+    --mount=type=cache,target=/root/.cache/go-build \
+    CGO_ENABLED=0 go build -mod=readonly -tags kqueue -trimpath -ldflags="-s -w" -o /out/minio .
+```
+
+The build disables cgo, uses the `kqueue` tag and keeps `go.mod` read-only. It strips local build paths, the symbol table and debugging information. The second stage copies the binary and license files into `alpine:3.23`. MinIO runs as UID 10001 with `minio server --address :9000 /data`. Compose enables OBS signing at runtime.
 
 ## Start the stack
 
@@ -23,6 +37,8 @@ export MINIO_ACCESS_KEY="${OBS_LAB_USER:-minioadmin}"
 export MINIO_SECRET_KEY="${OBS_LAB_PASSWORD:-minioadmin}"
 unset MINIO_SESSION_TOKEN
 ```
+
+After editing Go code, rerun `docker compose up -d --build --wait` from `examples/obs/toxiproxy/`. A plain `docker compose restart` reuses the existing image. The named volume preserves objects across rebuilds.
 
 The [Compose file](../../examples/obs/toxiproxy/compose.yaml) publishes only the proxy on IPv4 loopback. Use disposable data. The local defaults are `minioadmin` for both keys. To override them, export `OBS_LAB_USER` and `OBS_LAB_PASSWORD` before starting the stack. Set `OBS_PROXY_PORT` to choose another host port.
 
